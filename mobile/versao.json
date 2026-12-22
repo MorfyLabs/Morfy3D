@@ -1,8 +1,8 @@
 {
-  "versao": "1.2.0",
-  "versionCode": 37,
+  "versao": "1.3.0",
+  "versionCode": 38,
   "url": "https://raw.githubusercontent.com/VelaSmart/Morfy3D/Deckra/mobile/DECKRA-Mobile.apk",
-  "sha256": "5913d6a7ad51e80a3ecfd06bffa6e99d7c4a38faee9ba1cde369b0c3efbf7340",
-  "tamanho": 3632477,
-  "notas": "Visual de deck físico (faders e knobs com LEDs, visor OLED, botões Print, Mic e Fone), botões SAIR e ENTRAR NO MODO DECKRA, ícone do app na mídia quando não há capa. A capa da música precisa de um DECKRA do PC mais novo."
+  "sha256": "5c70367bbbca126900f814bf930bc08a68ad5798a2e2999b81530d2fa7b6a0d7",
+  "tamanho": 3647781,
+  "notas": "Visual novo para o celular, nas cores do DECKRA do PC (navegacao embaixo, barras grandes, novos Ajustes) e correcoes de conexao e atualizacao. O Modo DECKRA continua igual."
 }
