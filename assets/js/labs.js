@@ -22,6 +22,27 @@
   };
   const grid = document.getElementById("labs-grid");
   let repos = [];
+  const covers = {};
+
+  // Capa = primeira imagem (png, jpg ou webp) do README do repositório, sem contar logo, botões e selos.
+  // Trocou a imagem no GitHub, o site troca junto. Sem imagem no README, vale a capa local.
+  function coverFrom(readme, name, branch) {
+    const found = readme.matchAll(/<img[^>]*?\ssrc=["']([^"']+)["']|!\[[^\]]*\]\(\s*([^)\s]+)[^)]*\)/gi);
+    for (const m of found) {
+      const src = m[1] || m[2];
+      if (!/\.(png|jpe?g|webp)(\?.*)?$/i.test(src) || /logo|badge|botao|baixar|shields\.io/i.test(src)) continue;
+      const base = `https://raw.githubusercontent.com/${ORG}/${name}/${branch}/`;
+      const url = new URL(src, base);
+      if (url.protocol === "https:") return url.href;
+    }
+    return "";
+  }
+
+  const loadCovers = () => Promise.all(repos.filter((p) => p.branch).map((p) =>
+    fetch(`https://raw.githubusercontent.com/${ORG}/${p.name}/${p.branch}/README.md`, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((text) => { p.cover = covers[p.name] = coverFrom(text, p.name, p.branch); })
+      .catch(() => {})));
 
   const ago = (iso) => {
     const d = Math.floor((Date.now() - new Date(iso)) / 864e5);
@@ -42,7 +63,9 @@
       url: r.html_url || `https://github.com/${ORG}/${r.name}`,
       site: m.site || "",
       download: m.download || (m.release ? `https://github.com/${ORG}/${r.name}/releases/latest` : ""),
-      pushed: r.pushed_at || ""
+      pushed: r.pushed_at || "",
+      branch: r.default_branch || "",
+      cover: covers[r.name] || ""
     };
   }
 
@@ -51,7 +74,7 @@
     const main = p.site || p.url; // o card inteiro abre o site; sem site, abre o repositório
     const ext = main.startsWith("http");
     return `<article class="lab-card" data-kind="${p.kind}" style="--c:${p.color};--lang:${lc}">
-      <div class="lab-cover">${p.img ? `<img src="./assets/images/labs/${p.img}.jpg" alt="Prévia do ${esc(p.name)}" width="1400" height="467" loading="lazy">` : `<div class="lab-cover-art"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.icon]}</svg><b>${esc(p.name)}</b></div>`}<span class="lab-kind">${KIND[p.kind]}</span></div>
+      <div class="lab-cover">${p.cover || p.img ? `<img src="${esc(p.cover || `./assets/images/labs/${p.img}.jpg`)}" ${p.cover && p.img ? `data-fallback="./assets/images/labs/${p.img}.jpg"` : ""} alt="Prévia do ${esc(p.name)}" width="1400" height="467" loading="lazy">` : `<div class="lab-cover-art"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.icon]}</svg><b>${esc(p.name)}</b></div>`}<span class="lab-kind">${KIND[p.kind]}</span></div>
       <div class="lab-body">
         <h3><span class="lab-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.icon]}</svg></span><a class="lab-open" href="${esc(main)}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} aria-label="${p.site ? "Abrir" : "Ver repositório de"} ${esc(p.name)}">${esc(p.name)}</a></h3>
         <p>${esc(p.desc)}</p>
@@ -94,7 +117,16 @@
       }
     })
     .catch(() => {})
-    .finally(() => { stats(); render(); });
+    .finally(() => {
+      stats(); render();
+      loadCovers().then(() => render(document.querySelector('[data-f][aria-pressed="true"]')?.dataset.f || "all"));
+    });
+
+  // Se a imagem do GitHub falhar, volta para a capa local.
+  grid.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.dataset && img.dataset.fallback) { img.src = img.dataset.fallback; delete img.dataset.fallback; }
+  }, true);
 
   document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
